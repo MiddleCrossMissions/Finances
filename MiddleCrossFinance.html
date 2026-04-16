@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Middle Cross Missions — Financial Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Courier New',monospace;background:#0A0E1A;color:#E8F4FF;min-height:100vh;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-thumb{background:#1E3050;border-radius:4px;}
+.app{max-width:960px;margin:0 auto;padding:1rem 1.5rem;}
+.nav{display:flex;align-items:center;border-bottom:1px solid #1E3050;margin-bottom:24px;flex-wrap:wrap;gap:0;}
+.nav-btn{font-size:14px;padding:8px 14px;cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;color:#8BA3C7;font-weight:400;white-space:nowrap;font-family:'Courier New',monospace;}
+.nav-btn.active{border-bottom:2px solid #00FFD1;color:#00FFD1;font-weight:600;}
+.nav-btn:hover{color:#00FFD1;}
+.dd-wrap{position:relative;}
+.dd-menu{position:absolute;top:100%;left:0;background:#0D1628;border:1px solid rgba(0,255,209,0.2);border-radius:6px;z-index:200;min-width:180px;box-shadow:0 8px 32px rgba(0,255,209,0.1);overflow:hidden;display:none;}
+.dd-wrap:hover .dd-menu{display:block;}
+.dd-item{display:block;width:100%;text-align:left;padding:12px 18px;font-size:14px;cursor:pointer;background:transparent;border:none;border-bottom:1px solid #1E3050;color:#8BA3C7;font-family:'Courier New',monospace;}
+.dd-item:hover,.dd-item.active{background:#0A1F3A;color:#00FFD1;}
+.stat-cards{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;}
+.stat-card{flex:1;min-width:110px;max-width:200px;background:linear-gradient(135deg,#0D1628,#111827);border-radius:6px;padding:12px 14px;}
+.stat-label{font-size:12px;font-weight:600;color:#8BA3C7;margin-bottom:3px;text-transform:uppercase;letter-spacing:0.06em;}
+.stat-value{font-size:20px;font-weight:700;}
+.stat-sub{font-size:11px;color:#4A6080;margin-top:2px;}
+.cat-row{display:flex;align-items:center;gap:10px;padding:9px 14px;background:#111827;border:1px solid #1E3050;border-radius:6px;cursor:pointer;margin-bottom:4px;transition:border-color 0.15s;}
+.cat-row:hover{border-color:rgba(0,255,209,0.4);}
+.cat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.cat-name{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cat-amount{font-size:14px;font-weight:600;}
+.cat-pct{font-size:11px;color:#4A6080;width:30px;text-align:right;}
+.cat-count{font-size:12px;color:#4A6080;}
+.table{border:1px solid #1E3050;border-radius:10px;overflow:hidden;margin-bottom:16px;}
+.table-head{display:grid;padding:8px 16px;background:#111827;border-bottom:1px solid #1E3050;}
+.table-head span{font-size:11px;font-weight:500;color:#8BA3C7;text-transform:uppercase;letter-spacing:0.04em;}
+.table-row{display:grid;padding:8px 16px;border-bottom:1px solid #1E3050;align-items:center;}
+.table-row:last-child{border-bottom:none;}
+.table-row:nth-child(even){background:#111827;}
+.income{color:#00FFD1;} .expense{color:#FF6B6B;} .transfer{color:#BF5FFF;}
+.section-title{font-size:13px;font-weight:500;color:#8BA3C7;margin-bottom:10px;}
+.page-title{font-size:18px;font-weight:500;margin-bottom:16px;}
+.page-sub{font-size:11px;color:#4A6080;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;}
+.bar-chart{width:100%;height:200px;margin-bottom:28px;}
+.bar-chart svg{width:100%;height:100%;}
+.pie-wrap{width:100%;height:160px;margin-bottom:16px;}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:28px;}
+.tabs{display:flex;border-bottom:1px solid #1E3050;margin-bottom:16px;}
+.tab{font-size:13px;padding:7px 14px;cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;color:#8BA3C7;font-weight:400;font-family:'Courier New',monospace;}
+.tab.active{border-bottom:2px solid #00FFD1;color:#00FFD1;font-weight:500;}
+.search-wrap{margin-left:auto;display:flex;align-items:center;gap:8px;padding-bottom:8px;}
+.search-input{font-size:12px;padding:5px 28px;border:1px solid #1E3050;border-radius:20px;background:#111827;color:#E8F4FF;outline:none;width:190px;font-family:'Courier New',monospace;}
+.search-input:focus{border-color:#00FFD1;}
+.search-icon{position:absolute;left:9px;font-size:13px;color:#4A6080;pointer-events:none;}
+.search-clear{position:absolute;right:8px;font-size:13px;background:none;border:none;cursor:pointer;color:#4A6080;padding:0;line-height:1;}
+.btn-memo{font-size:11px;padding:3px 8px;cursor:pointer;border-radius:6px;white-space:nowrap;background:none;border:0.5px solid #1E3050;color:#8BA3C7;font-family:'Courier New',monospace;}
+.btn-recat{font-size:11px;padding:3px 8px;cursor:pointer;border:1px solid #1E3050;border-radius:6px;white-space:nowrap;background:none;color:#8BA3C7;font-family:'Courier New',monospace;}
+.recat-panel{padding:10px 16px;background:#111827;border-bottom:1px solid #1E3050;}
+.recat-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.recat-tag{font-size:11px;padding:4px 10px;border-radius:20px;cursor:pointer;font-weight:500;border:0.5px solid;font-family:'Courier New',monospace;}
+.note-area{padding:10px 16px;background:#141000;border-bottom:1px solid #1E3050;}
+.note-ta{width:100%;font-size:12px;padding:7px 10px;border:1px solid #FFD700;border-radius:6px;resize:vertical;background:#0D1628;color:#E8F4FF;font-family:'Courier New',monospace;outline:none;}
+.note-preview{font-size:11px;color:#FFD700;margin-top:2px;}
+.back-btn{background:none;border:none;cursor:pointer;color:#8BA3C7;font-size:13px;margin-bottom:24px;padding:0;font-family:'Courier New',monospace;}
+.back-btn:hover{color:#00FFD1;}
+.flow-box{background:#111827;border:1px solid #1E3050;border-radius:6px;padding:16px;margin-bottom:28px;}
+.flow-row{display:flex;margin-bottom:12px;}
+.flow-cell{flex:1;text-align:center;padding:10px 8px;}
+.flow-cell+.flow-cell{border-left:0.5px solid #1E3050;}
+.flow-label{font-size:11px;color:#8BA3C7;margin-bottom:4px;}
+.flow-val{font-size:15px;font-weight:500;}
+.balance-line{display:flex;gap:16px;margin-top:6px;flex-wrap:wrap;}
+.balance-item{font-size:11px;}
+.light-mode body{background:#F7F9FC;color:#0F172A;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="nav" id="nav"></div>
+  <div id="page-content"></div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const US_MONTHS={
+"January 2026":[
+{date:"01/02",desc:"Deposit",type:"Credit",amount:250.00,cat:"Cash/Check Deposits"},
+{date:"01/02",desc:"ACH Deposit — LGaulke Transfer",type:"Credit",amount:300.00,cat:"Individual (LGaulke)"},
+{date:"01/02",desc:"ACH Deposit — LGaulke Transfer",type:"Credit",amount:300.00,cat:"Individual (LGaulke)"},
+{date:"01/02",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:1124.80,cat:"Online (Stripe)"},
+{date:"01/05",desc:"Deposit",type:"Credit",amount:300.00,cat:"Cash/Check Deposits"},
+{date:"01/05",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:24.88,cat:"Online (Stripe)"},
+{date:"01/05",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:499.94,cat:"Online (Stripe)"},
+{date:"01/05",desc:"Recurring Debit — DonorBox",type:"Debit",amount:0.50,cat:"Software & Subscriptions"},
+{date:"01/06",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:47.60,cat:"Online (Stripe)"},
+{date:"01/06",desc:"ACH Payment — Robinhood Debits",type:"Debit",amount:14500.00,cat:"Josiah — Salary"},
+{date:"01/07",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:310.61,cat:"Online (Stripe)"},
+{date:"01/08",desc:"Deposit",type:"Credit",amount:200.00,cat:"Cash/Check Deposits"},
+{date:"01/08",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:47.53,cat:"Online (Stripe)"},
+{date:"01/09",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:29.77,cat:"Online (Stripe)"},
+{date:"01/12",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:29.16,cat:"Online (Stripe)"},
+{date:"01/12",desc:"POS Payment — RHS Brokerage",type:"Debit",amount:400.00,cat:"Josiah — Salary"},
+{date:"01/13",desc:"CCA Fee — United Petroleum",type:"Debit",amount:0.08,cat:"Bank Fees"},
+{date:"01/13",desc:"ISA Fee — United Petroleum",type:"Debit",amount:0.36,cat:"Bank Fees"},
+{date:"01/13",desc:"POS Payment — United Petroleum",type:"Debit",amount:39.72,cat:"DR Fuel"},
+{date:"01/14",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:1496.03,cat:"Online (Stripe)"},
+{date:"01/15",desc:"CCA Fee — Uber Santo Domingo",type:"Debit",amount:0.01,cat:"Bank Fees"},
+{date:"01/15",desc:"ISA Fee — Uber Santo Domingo",type:"Debit",amount:0.06,cat:"Bank Fees"},
+{date:"01/15",desc:"ATM P2P — XE Money Transfer",type:"Debit",amount:1000.00,cat:"Transfer to DR Bank"},
+{date:"01/15",desc:"XE Money Transfer — Debit Card Fee",type:"Debit",amount:4.00,cat:"Bank Fees"},
+{date:"01/15",desc:"POS Payment — Uber Santo Domingo",type:"Debit",amount:6.30,cat:"DR Girls Group"},
+{date:"01/16",desc:"Deposit",type:"Credit",amount:2550.00,cat:"Cash/Check Deposits"},
+{date:"01/16",desc:"ISA Fee — Uber Santo Domingo",type:"Debit",amount:0.02,cat:"Bank Fees"},
+{date:"01/16",desc:"POS Payment — Uber Santo Domingo",type:"Debit",amount:1.87,cat:"DR Girls Group"},
+{date:"01/16",desc:"IB Transfer — Account x4363",type:"Debit",amount:1843.00,cat:"Josiah — Per Diem"},
+{date:"01/20",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:149.05,cat:"Online (Stripe)"},
+{date:"01/20",desc:"POS Payment — Amazon",type:"Debit",amount:10.99,cat:"Supplies & Materials"},
+{date:"01/21",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:74.86,cat:"Online (Stripe)"},
+{date:"01/21",desc:"POS Payment — Amazon",type:"Debit",amount:24.95,cat:"Supplies & Materials"},
+{date:"01/21",desc:"Recurring Debit — Apple.com",type:"Debit",amount:69.54,cat:"Software & Subscriptions"},
+{date:"01/22",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:246.49,cat:"Online (Stripe)"},
+{date:"01/22",desc:"CCA Fee — Uber Eats",type:"Debit",amount:0.06,cat:"Bank Fees"},
+{date:"01/22",desc:"ISA Fee — Uber Eats",type:"Debit",amount:0.29,cat:"Bank Fees"},
+{date:"01/22",desc:"POS Payment — Uber Eats",type:"Debit",amount:32.09,cat:"DR Girls Group"},
+{date:"01/23",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:28.37,cat:"Online (Stripe)"},
+{date:"01/23",desc:"CCA Fee — Uber Eats",type:"Debit",amount:0.06,cat:"Bank Fees"},
+{date:"01/23",desc:"ISA Fee — Uber Eats",type:"Debit",amount:0.28,cat:"Bank Fees"},
+{date:"01/23",desc:"POS Payment — Uber Eats",type:"Debit",amount:31.42,cat:"DR Girls Group"},
+{date:"01/26",desc:"Deposit",type:"Credit",amount:150.00,cat:"Cash/Check Deposits"},
+{date:"01/26",desc:"CCA/ISA Fees — Various DR",type:"Debit",amount:14.77,cat:"Bank Fees"},
+{date:"01/26",desc:"POS Payment — Uber Rides",type:"Debit",amount:11.51,cat:"DR Girls Group"},
+{date:"01/26",desc:"POS Payment — Bath and Body Works",type:"Debit",amount:41.41,cat:"DR Program Expenses"},
+{date:"01/26",desc:"POS Payment — IKEA",type:"Debit",amount:342.23,cat:"DR Facilities & Supplies"},
+{date:"01/26",desc:"POS Payment — CTRO DE SERVICIO",type:"Debit",amount:939.79,cat:"DR Car Repair"},
+{date:"01/26",desc:"Recurring Debit — Adobe",type:"Debit",amount:12.71,cat:"Software & Subscriptions"},
+{date:"01/27",desc:"CCA/ISA Fees — PriceSmart",type:"Debit",amount:3.50,cat:"Bank Fees"},
+{date:"01/27",desc:"POS Payment — Uber Rides",type:"Debit",amount:0.47,cat:"DR Girls Group"},
+{date:"01/27",desc:"POS Payment — PriceSmart",type:"Debit",amount:318.25,cat:"DR Facilities & Supplies"},
+{date:"01/27",desc:"ACH Payment — Continental Exchange",type:"Debit",amount:5000.00,cat:"Transfer to DR Bank"},
+{date:"01/28",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:290.15,cat:"Online (Stripe)"},
+{date:"01/28",desc:"CCA/ISA Fees — Various DR",type:"Debit",amount:3.22,cat:"Bank Fees"},
+{date:"01/28",desc:"POS Payment — Uber Eats",type:"Debit",amount:9.46,cat:"DR Girls Group"},
+{date:"01/28",desc:"POS Payment — Tina Mall",type:"Debit",amount:8.77,cat:"DR Program Expenses"},
+{date:"01/28",desc:"POS Payment — Bravo Jacobo",type:"Debit",amount:108.86,cat:"DR Facilities & Supplies"},
+{date:"01/28",desc:"POS Payment — PriceSmart",type:"Debit",amount:161.42,cat:"DR Facilities & Supplies"},
+{date:"01/29",desc:"ISA Fee — Uber",type:"Debit",amount:0.02,cat:"Bank Fees"},
+{date:"01/29",desc:"POS Payment — Uber",type:"Debit",amount:2.17,cat:"DR Girls Group"},
+{date:"01/30",desc:"ISA Fee — Uber",type:"Debit",amount:0.01,cat:"Bank Fees"},
+{date:"01/30",desc:"POS Payment — Uber",type:"Debit",amount:0.94,cat:"DR Girls Group"},
+{date:"01/31",desc:"Accr Earning Pymt — Interest",type:"Credit",amount:2.01,cat:"Interest"},
+],
+"February 2026":[
+{date:"02/02",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:149.86,cat:"Online (Stripe)"},
+{date:"02/02",desc:"ACH Deposit — LGaulke Transfer",type:"Credit",amount:300.00,cat:"Individual (LGaulke)"},
+{date:"02/02",desc:"CCA/ISA Fees — Uber",type:"Debit",amount:0.69,cat:"Bank Fees"},
+{date:"02/02",desc:"POS Payment — Uber Rides",type:"Debit",amount:8.57,cat:"DR Girls Group"},
+{date:"02/02",desc:"POS Payment — Uber Eats",type:"Debit",amount:55.55,cat:"DR Girls Group"},
+{date:"02/02",desc:"Recurring Debit — Google Workspace",type:"Debit",amount:7.54,cat:"Software & Subscriptions"},
+{date:"02/03",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:24.88,cat:"Online (Stripe)"},
+{date:"02/03",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:124.93,cat:"Online (Stripe)"},
+{date:"02/03",desc:"ISA Fee — Uber",type:"Debit",amount:0.05,cat:"Bank Fees"},
+{date:"02/03",desc:"POS Payment — Uber Rides",type:"Debit",amount:5.85,cat:"DR Girls Group"},
+{date:"02/03",desc:"Recurring Debit — DonorBox",type:"Debit",amount:0.50,cat:"Software & Subscriptions"},
+{date:"02/04",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:47.60,cat:"Online (Stripe)"},
+{date:"02/04",desc:"ISA Fee — Uber",type:"Debit",amount:0.02,cat:"Bank Fees"},
+{date:"02/04",desc:"POS Payment — Uber Rides",type:"Debit",amount:1.91,cat:"DR Girls Group"},
+{date:"02/04",desc:"ACH Payment — Robinhood (Per Diem)",type:"Debit",amount:2716.00,cat:"Josiah — Per Diem"},
+{date:"02/05",desc:"Deposit",type:"Credit",amount:300.00,cat:"Cash/Check Deposits"},
+{date:"02/05",desc:"CCA/ISA Fees — Uber Eats",type:"Debit",amount:0.24,cat:"Bank Fees"},
+{date:"02/05",desc:"POS Payment — Uber Eats",type:"Debit",amount:21.93,cat:"DR Girls Group"},
+{date:"02/06",desc:"ISA Fee — Uber",type:"Debit",amount:0.02,cat:"Bank Fees"},
+{date:"02/06",desc:"POS Payment — Uber Rides",type:"Debit",amount:1.74,cat:"DR Girls Group"},
+{date:"02/06",desc:"Recurring Debit — Squarespace",type:"Debit",amount:295.32,cat:"Software & Subscriptions"},
+{date:"02/09",desc:"Deposit",type:"Credit",amount:360.00,cat:"Cash/Check Deposits"},
+{date:"02/09",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:310.47,cat:"Online (Stripe)"},
+{date:"02/10",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:29.16,cat:"Online (Stripe)"},
+{date:"02/10",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:47.60,cat:"Online (Stripe)"},
+{date:"02/10",desc:"POS Payment — Google YouTube",type:"Debit",amount:8.49,cat:"Software & Subscriptions"},
+{date:"02/10",desc:"ACH Payment — Robinhood (Salary)",type:"Debit",amount:400.00,cat:"Josiah — Salary"},
+{date:"02/11",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:29.84,cat:"Online (Stripe)"},
+{date:"02/11",desc:"ISA Fee — Uber",type:"Debit",amount:0.01,cat:"Bank Fees"},
+{date:"02/11",desc:"POS Payment — Uber Rides",type:"Debit",amount:0.79,cat:"DR Girls Group"},
+{date:"02/12",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:1496.03,cat:"Online (Stripe)"},
+{date:"02/17",desc:"CCA/ISA Fees — Various DR",type:"Debit",amount:0.44,cat:"Bank Fees"},
+{date:"02/17",desc:"POS Payment — Uber Eats",type:"Debit",amount:15.69,cat:"DR Girls Group"},
+{date:"02/17",desc:"POS Payment — Amazon",type:"Debit",amount:22.49,cat:"Supplies & Materials"},
+{date:"02/17",desc:"POS Payment — EDEESTE (Electricity)",type:"Debit",amount:24.99,cat:"DR Electricity"},
+{date:"02/19",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:372.94,cat:"Online (Stripe)"},
+{date:"02/20",desc:"ACH Payment — PayPal LINGQ",type:"Debit",amount:119.99,cat:"Software & Subscriptions"},
+{date:"02/23",desc:"CCA/ISA Fees — Uber Eats",type:"Debit",amount:0.07,cat:"Bank Fees"},
+{date:"02/23",desc:"POS Payment — Uber Eats",type:"Debit",amount:6.88,cat:"DR Girls Group"},
+{date:"02/23",desc:"POS Payment — Amazon",type:"Debit",amount:16.96,cat:"Supplies & Materials"},
+{date:"02/24",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:47.46,cat:"Online (Stripe)"},
+{date:"02/24",desc:"Recurring Debit — Adobe",type:"Debit",amount:12.71,cat:"Software & Subscriptions"},
+{date:"02/25",desc:"Deposit",type:"Credit",amount:1200.00,cat:"Cash/Check Deposits"},
+{date:"02/25",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:28.35,cat:"Online (Stripe)"},
+{date:"02/26",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:95.06,cat:"Online (Stripe)"},
+{date:"02/26",desc:"ACH Deposit — LGaulke Transfer",type:"Credit",amount:300.00,cat:"Individual (LGaulke)"},
+{date:"02/27",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:95.36,cat:"Online (Stripe)"},
+{date:"02/27",desc:"CCA/ISA Fees — Claro",type:"Debit",amount:1.63,cat:"Bank Fees"},
+{date:"02/27",desc:"POS Payment — Claro (Phone & WiFi)",type:"Debit",amount:147.89,cat:"DR Phone & WiFi"},
+{date:"02/28",desc:"Accr Earning Pymt — Interest",type:"Credit",amount:1.65,cat:"Interest"},
+],
+"March 2026":[
+{date:"03/02",desc:"Deposit",type:"Credit",amount:200.00,cat:"Cash/Check Deposits"},
+{date:"03/02",desc:"Deposit",type:"Credit",amount:384.00,cat:"Cash/Check Deposits"},
+{date:"03/02",desc:"CCA/ISA Fees — Uber Eats",type:"Debit",amount:0.23,cat:"Bank Fees"},
+{date:"03/02",desc:"POS Payment — Amazon",type:"Debit",amount:16.98,cat:"Supplies & Materials"},
+{date:"03/02",desc:"POS Payment — Uber Eats",type:"Debit",amount:21.13,cat:"DR Girls Group"},
+{date:"03/02",desc:"Recurring Debit — Google Workspace",type:"Debit",amount:17.98,cat:"Software & Subscriptions"},
+{date:"03/03",desc:"ACH Deposit — PayPal Transfer",type:"Credit",amount:48.02,cat:"Online (Stripe)"},
+{date:"03/03",desc:"Recurring Debit — DonorBox",type:"Debit",amount:0.50,cat:"Software & Subscriptions"},
+{date:"03/03",desc:"ACH Payment — Robinhood (Per Diem)",type:"Debit",amount:3007.00,cat:"Josiah — Per Diem"},
+{date:"03/04",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:24.88,cat:"Online (Stripe)"},
+{date:"03/04",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:386.18,cat:"Online (Stripe)"},
+{date:"03/04",desc:"ISA Fee — Uber",type:"Debit",amount:0.04,cat:"Bank Fees"},
+{date:"03/04",desc:"POS Payment — Uber Rides",type:"Debit",amount:3.74,cat:"DR Girls Group"},
+{date:"03/05",desc:"Deposit",type:"Credit",amount:1550.00,cat:"Cash/Check Deposits"},
+{date:"03/05",desc:"CCA/ISA Fees — Various DR",type:"Debit",amount:1.66,cat:"Bank Fees"},
+{date:"03/05",desc:"POS Payment — Uber Rides",type:"Debit",amount:5.04,cat:"DR Girls Group"},
+{date:"03/05",desc:"POS Payment — Miniso Colinas",type:"Debit",amount:13.20,cat:"DR Girls Group"},
+{date:"03/05",desc:"POS Payment — BM Cargo Jacobo",type:"Debit",amount:17.68,cat:"DR Facilities & Supplies"},
+{date:"03/05",desc:"POS Payment — Sirena Market",type:"Debit",amount:113.58,cat:"DR Girls Group"},
+{date:"03/09",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:310.47,cat:"Online (Stripe)"},
+{date:"03/09",desc:"CCA/ISA Fees — Uber",type:"Debit",amount:0.03,cat:"Bank Fees"},
+{date:"03/09",desc:"POS Payment — Uber Rides",type:"Debit",amount:2.52,cat:"DR Girls Group"},
+{date:"03/09",desc:"POS Payment — Amazon",type:"Debit",amount:119.99,cat:"Supplies & Materials"},
+{date:"03/10",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:29.16,cat:"Online (Stripe)"},
+{date:"03/10",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:47.60,cat:"Online (Stripe)"},
+{date:"03/10",desc:"POS Payment — Google YouTube",type:"Debit",amount:8.49,cat:"Software & Subscriptions"},
+{date:"03/11",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:29.84,cat:"Online (Stripe)"},
+{date:"03/12",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:1496.03,cat:"Online (Stripe)"},
+{date:"03/12",desc:"CCA/ISA Fees — Uber",type:"Debit",amount:0.04,cat:"Bank Fees"},
+{date:"03/12",desc:"POS Payment — Uber Rides",type:"Debit",amount:2.78,cat:"DR Girls Group"},
+{date:"03/13",desc:"ISA Fee — Uber",type:"Debit",amount:0.01,cat:"Bank Fees"},
+{date:"03/13",desc:"POS Payment — Uber Rides",type:"Debit",amount:1.17,cat:"DR Girls Group"},
+{date:"03/16",desc:"CCA/ISA Fees — Uber/Claro",type:"Debit",amount:1.72,cat:"Bank Fees"},
+{date:"03/16",desc:"POS Payment — Uber Eats",type:"Debit",amount:12.42,cat:"DR Girls Group"},
+{date:"03/16",desc:"POS Payment — Claro (Phone & WiFi)",type:"Debit",amount:144.23,cat:"DR Phone & WiFi"},
+{date:"03/18",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:174.12,cat:"Online (Stripe)"},
+{date:"03/19",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:198.82,cat:"Online (Stripe)"},
+{date:"03/23",desc:"Recurring Debit — Netflix",type:"Debit",amount:13.99,cat:"Software & Subscriptions"},
+{date:"03/24",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:47.46,cat:"Online (Stripe)"},
+{date:"03/24",desc:"Recurring Debit — Adobe",type:"Debit",amount:12.71,cat:"Software & Subscriptions"},
+{date:"03/25",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:28.35,cat:"Online (Stripe)"},
+{date:"03/26",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:95.06,cat:"Online (Stripe)"},
+{date:"03/27",desc:"ACH Deposit — Stripe Transfer",type:"Credit",amount:195.09,cat:"Online (Stripe)"},
+{date:"03/30",desc:"ACH Deposit — LGaulke Transfer",type:"Credit",amount:300.00,cat:"Individual (LGaulke)"},
+{date:"03/30",desc:"CCA/ISA Fees — Shell",type:"Debit",amount:0.67,cat:"Bank Fees"},
+{date:"03/30",desc:"POS Payment — Amazon",type:"Debit",amount:31.66,cat:"Supplies & Materials"},
+{date:"03/30",desc:"POS Payment — Amazon",type:"Debit",amount:37.36,cat:"Supplies & Materials"},
+{date:"03/30",desc:"POS Payment — Shell (Fuel)",type:"Debit",amount:60.82,cat:"DR Fuel"},
+{date:"03/31",desc:"Accr Earning Pymt — Interest",type:"Credit",amount:1.89,cat:"Interest"},
+]};
+
+const DR_MONTHS={
+"January 2026":[
+{date:"01/06",desc:"Debito — Rent",flow:"expense",amountDOP:3500,cat:"DR Rent",xrate:62.69},
+{date:"01/06",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:5.25,cat:"Bank Fees",xrate:62.69},
+{date:"01/13",desc:"Debito — Rent",flow:"expense",amountDOP:19522,cat:"DR Rent",xrate:62.69},
+{date:"01/13",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:29.28,cat:"Bank Fees",xrate:62.69},
+{date:"01/14",desc:"Compra Visa — Zara Home",flow:"expense",amountDOP:1395,cat:"DR Facilities & Supplies",xrate:62.69},
+{date:"01/14",desc:"Deposito (Transfer from US)",flow:"transfer",amountDOP:4437.50,cat:"Inter-Account Transfer",xrate:62.69},
+{date:"01/15",desc:"Compra Visa — EDEESTE (Electricity)",flow:"expense",amountDOP:2110.89,cat:"DR Electricity",xrate:62.69},
+{date:"01/15",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:34.16,cat:"Bank Fees",xrate:62.69},
+{date:"01/15",desc:"Debito — Ministry",flow:"expense",amountDOP:800,cat:"DR Program Expenses",xrate:62.69},
+{date:"01/15",desc:"Debito — Ministry",flow:"expense",amountDOP:18975,cat:"DR Program Expenses",xrate:62.69},
+{date:"01/15",desc:"Debito — Ministry",flow:"expense",amountDOP:3000,cat:"DR Program Expenses",xrate:62.69},
+{date:"01/15",desc:"Deposito (Transfer from US)",flow:"transfer",amountDOP:62690,cat:"Inter-Account Transfer",xrate:62.69},
+{date:"01/22",desc:"Retiro ATM — Ministry Cash",flow:"expense",amountDOP:2000,cat:"Cash",xrate:62.69},
+{date:"01/28",desc:"Compra Visa — Tina Mall",flow:"expense",amountDOP:6145,cat:"DR Facilities & Supplies",xrate:62.69},
+{date:"01/28",desc:"Cargo Mensual Tarjeta",flow:"expense",amountDOP:65,cat:"Bank Fees",xrate:62.69},
+{date:"01/29",desc:"Debito — Ministry",flow:"expense",amountDOP:5000,cat:"DR Program Expenses",xrate:62.69},
+{date:"01/29",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:7.50,cat:"Bank Fees",xrate:62.69},
+{date:"01/30",desc:"Capitalizacion De Intereses",flow:"income",amountDOP:4.64,cat:"Interest",xrate:62.69},
+{date:"01/30",desc:"Debito — Ministry",flow:"expense",amountDOP:1680,cat:"DR Program Expenses",xrate:62.69},
+],
+"February 2026":[
+{date:"02/02",desc:"Debito — Ministry",flow:"expense",amountDOP:5000,cat:"DR Program Expenses",xrate:62.69},
+{date:"02/02",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:7.50,cat:"Bank Fees",xrate:62.69},
+{date:"02/02",desc:"Debito — Ministry",flow:"expense",amountDOP:3890,cat:"DR Program Expenses",xrate:62.69},
+{date:"02/02",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:5.84,cat:"Bank Fees",xrate:62.69},
+{date:"02/02",desc:"Debito — Ministry",flow:"expense",amountDOP:500,cat:"DR Program Expenses",xrate:62.69},
+{date:"02/02",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:0.75,cat:"Bank Fees",xrate:62.69},
+{date:"02/02",desc:"Transferencia Recibida",flow:"income",amountDOP:500,cat:"Online (Stripe)",xrate:62.69},
+{date:"02/02",desc:"Devolucion Cargo",flow:"income",amountDOP:0.75,cat:"Interest",xrate:62.69},
+{date:"02/03",desc:"Debito — Ministry",flow:"expense",amountDOP:500,cat:"DR Program Expenses",xrate:62.69},
+{date:"02/03",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:0.75,cat:"Bank Fees",xrate:62.69},
+{date:"02/05",desc:"Deposito (Transfer from US)",flow:"transfer",amountDOP:310500,cat:"Inter-Account Transfer",xrate:62.10},
+{date:"02/09",desc:"Retiro ATM — Ministry Cash",flow:"expense",amountDOP:8000,cat:"Cash",xrate:62.10},
+{date:"02/09",desc:"Debito — Rent",flow:"expense",amountDOP:24500,cat:"DR Rent",xrate:62.10},
+{date:"02/09",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:36.75,cat:"Bank Fees",xrate:62.10},
+{date:"02/09",desc:"Debito — Rent",flow:"expense",amountDOP:3603,cat:"DR Rent",xrate:62.10},
+{date:"02/09",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:5.40,cat:"Bank Fees",xrate:62.10},
+{date:"02/19",desc:"Compra Visa — Facilities",flow:"expense",amountDOP:496.24,cat:"DR Facilities & Supplies",xrate:62.10},
+{date:"02/20",desc:"Debito — Ministry",flow:"expense",amountDOP:840,cat:"DR Program Expenses",xrate:62.10},
+{date:"02/20",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:1.26,cat:"Bank Fees",xrate:62.10},
+{date:"02/26",desc:"Capitalizacion De Intereses",flow:"income",amountDOP:50.32,cat:"Interest",xrate:62.10},
+{date:"02/26",desc:"Impuesto Intereses",flow:"expense",amountDOP:5.03,cat:"Bank Fees",xrate:62.10},
+],
+"March 2026":[
+{date:"03/02",desc:"Cargo Mensual Tarjeta",flow:"expense",amountDOP:65,cat:"Bank Fees",xrate:62.10},
+{date:"03/02",desc:"Compra Visa Local — Girls Group",flow:"expense",amountDOP:10805,cat:"DR Girls Group",xrate:62.10},
+{date:"03/02",desc:"Retiro ATM — Ministry Cash",flow:"expense",amountDOP:8000,cat:"Cash",xrate:62.10},
+{date:"03/04",desc:"Debito — Ministry",flow:"expense",amountDOP:750,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/04",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:1.13,cat:"Bank Fees",xrate:62.10},
+{date:"03/06",desc:"Compra Visa — Fuel",flow:"expense",amountDOP:3434.50,cat:"DR Fuel",xrate:62.10},
+{date:"03/09",desc:"Debito — Rent",flow:"expense",amountDOP:24500,cat:"DR Rent",xrate:62.10},
+{date:"03/09",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:36.75,cat:"Bank Fees",xrate:62.10},
+{date:"03/09",desc:"Debito — Rent",flow:"expense",amountDOP:4064,cat:"DR Rent",xrate:62.10},
+{date:"03/09",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:6.10,cat:"Bank Fees",xrate:62.10},
+{date:"03/09",desc:"Compra Visa Local",flow:"expense",amountDOP:231.06,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/10",desc:"Compra Visa Local",flow:"expense",amountDOP:3410,cat:"DR Girls Group",xrate:62.10},
+{date:"03/11",desc:"Debito — Ministry",flow:"expense",amountDOP:5000,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/11",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:7.50,cat:"Bank Fees",xrate:62.10},
+{date:"03/16",desc:"Compra Visa Local",flow:"expense",amountDOP:1575,cat:"DR Girls Group",xrate:62.10},
+{date:"03/16",desc:"Compra Visa Local",flow:"expense",amountDOP:3340.66,cat:"DR Girls Group",xrate:62.10},
+{date:"03/16",desc:"Compra Visa Local",flow:"expense",amountDOP:10961.25,cat:"DR Girls Group",xrate:62.10},
+{date:"03/17",desc:"Compra Visa Local",flow:"expense",amountDOP:2364.20,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/18",desc:"Compra Visa Local",flow:"expense",amountDOP:8067.49,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/19",desc:"Debito — Ministry",flow:"expense",amountDOP:750,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/19",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:1.13,cat:"Bank Fees",xrate:62.10},
+{date:"03/23",desc:"Compra Visa Local",flow:"expense",amountDOP:2007.60,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/25",desc:"Compra Visa Local",flow:"expense",amountDOP:3917.10,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/25",desc:"Retiro ATM — Ministry Cash",flow:"expense",amountDOP:5000,cat:"Cash",xrate:62.10},
+{date:"03/27",desc:"Debito — Ministry",flow:"expense",amountDOP:3380,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/27",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:5.07,cat:"Bank Fees",xrate:62.10},
+{date:"03/27",desc:"Debito — Ministry",flow:"expense",amountDOP:580,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/27",desc:"Imp. 1.5 Por 1000 — Tax",flow:"expense",amountDOP:0.87,cat:"Bank Fees",xrate:62.10},
+{date:"03/30",desc:"Cargo Mensual Tarjeta",flow:"expense",amountDOP:65,cat:"Bank Fees",xrate:62.10},
+{date:"03/30",desc:"Compra Visa Local",flow:"expense",amountDOP:1025.10,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/31",desc:"Compra Visa Local",flow:"expense",amountDOP:375.03,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/31",desc:"Compra Visa Local",flow:"expense",amountDOP:1229.80,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/31",desc:"Compra Visa Local",flow:"expense",amountDOP:565,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/31",desc:"Compra Visa Local",flow:"expense",amountDOP:778,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/31",desc:"Compra Visa Local",flow:"expense",amountDOP:635,cat:"DR Program Expenses",xrate:62.10},
+{date:"03/31",desc:"Capitalizacion De Intereses",flow:"income",amountDOP:48.22,cat:"Interest",xrate:62.10},
+{date:"03/31",desc:"Impuesto Intereses",flow:"expense",amountDOP:4.82,cat:"Bank Fees",xrate:62.10},
+]};
+
+const DR_BALANCES={"January 2026":{openDOP:3042.50,closeDOP:28027.96},"February 2026":{openDOP:28027.50,closeDOP:291686.05},"March 2026":{openDOP:291686.05,closeDOP:180670.11}};
+const US_OPENING={"January 2026":88519.13};
+const US_CLOSING={"January 2026":72029.50,"February 2026":73495.72,"March 2026":75373.32};
+const ALL_CATS=["Online (Stripe)","Cash/Check Deposits","Individual (LGaulke)","Interest","Josiah — Salary","Josiah — Per Diem","Transfer to DR Bank","DR Facilities & Supplies","DR Car Repair","DR Girls Group","DR Fuel","DR Rent","DR Program Expenses","DR Electricity","DR Phone & WiFi","Cash","Supplies & Materials","Software & Subscriptions","Bank Fees"];
+const INCOME_CATS=new Set(["Online (Stripe)","Cash/Check Deposits","Individual (LGaulke)","Interest"]);
+const TRANSFER_CATS=new Set(["Transfer to DR Bank"]);
+const CAT_COLORS={"Online (Stripe)":"#00FFD1","Cash/Check Deposits":"#00E5FF","Individual (LGaulke)":"#7DF9FF","Interest":"#B8FFF9","Josiah — Salary":"#FF6B6B","Josiah — Per Diem":"#FF9E9E","Transfer to DR Bank":"#BF5FFF","DR Facilities & Supplies":"#39FF14","DR Car Repair":"#FF073A","DR Girls Group":"#FF00FF","DR Fuel":"#FF9500","DR Rent":"#00BFFF","DR Program Expenses":"#ADFF2F","DR Electricity":"#FFD700","DR Phone & WiFi":"#FF6EC7","Cash":"#DA70D6","Supplies & Materials":"#1E90FF","Software & Subscriptions":"#A9A9A9","Bank Fees":"#696969"};
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let currentPage = 'overview';
+let drillCat = null, drillMonth = null, drillBack = 'overview';
+let searchQuery = '', catFilter = '';
+let allTxns = Object.entries(US_MONTHS).flatMap(([month,txns])=>txns.map((t,i)=>({...t,id:`${month}-${i}`})));
+let notes = {}; // id -> note text
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+const fmt=v=>"$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtD=v=>"RD$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtK=v=>v>=1000?"$"+(v/1000).toFixed(1)+"k":"$"+Math.round(v);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function grpTxns(txns){
+  const g={};
+  txns.forEach(t=>{
+    const cat=t.cat;
+    if(!g[cat])g[cat]={cat,txns:[],total:0};
+    g[cat].txns.push(t);
+    g[cat].total=+(g[cat].total+t.amount).toFixed(2);
+  });
+  return g;
+}
+function mSt(txns){
+  const g=grpTxns(txns);const v=Object.values(g);
+  return{income:v.filter(x=>INCOME_CATS.has(x.cat)).reduce((s,x)=>s+x.total,0),
+    expenses:v.filter(x=>!INCOME_CATS.has(x.cat)&&!TRANSFER_CATS.has(x.cat)).reduce((s,x)=>s+x.total,0),
+    transfers:v.filter(x=>TRANSFER_CATS.has(x.cat)).reduce((s,x)=>s+x.total,0),grouped:g};
+}
+function cDR(month){
+  const txns=DR_MONTHS[month]||[];const grouped={};let expUSD=0,incUSD=0;
+  txns.forEach(t=>{const r=t.xrate||62.69;const usd=+(t.amountDOP/r).toFixed(2);
+    if(t.flow==="expense"){expUSD=+(expUSD+usd).toFixed(2);
+      if(!grouped[t.cat])grouped[t.cat]={cat:t.cat,txns:[],totalDOP:0,totalUSD:0};
+      grouped[t.cat].txns.push(t);grouped[t.cat].totalDOP=+(grouped[t.cat].totalDOP+t.amountDOP).toFixed(2);grouped[t.cat].totalUSD=+(grouped[t.cat].totalUSD+usd).toFixed(2);
+    }else if(t.flow==="income")incUSD=+(incUSD+usd).toFixed(2);
+  });
+  return{expUSD,incUSD,grouped,txns};
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+function renderNav(){
+  const usMonths=Object.keys(US_MONTHS);const drMonths=Object.keys(DR_MONTHS);
+  const isSrch=searchQuery.trim().length>0||catFilter!=='';
+  const usAct=usMonths.some(m=>currentPage==='month:'+m)&&!isSrch;
+  const drAct=drMonths.some(m=>currentPage==='dr:'+m)&&!isSrch;
+  document.getElementById('nav').innerHTML=`
+    <button class="nav-btn${currentPage==='overview'&&!isSrch?' active':''}" onclick="navigate('overview')">Overview</button>
+    <button class="nav-btn${currentPage==='consolidated'&&!isSrch?' active':''}" onclick="navigate('consolidated')">Consolidated</button>
+    <button class="nav-btn${currentPage==='assets'&&!isSrch?' active':''}" onclick="navigate('assets')">Assets</button>
+    <div class="dd-wrap">
+      <button class="nav-btn${usAct?' active':''}">US Bank ▾</button>
+      <div class="dd-menu">${usMonths.map(m=>`<button class="dd-item${currentPage==='month:'+m?' active':''}" onclick="navigate('month:${m}')">${esc(m)}</button>`).join('')}</div>
+    </div>
+    <div class="dd-wrap">
+      <button class="nav-btn${drAct?' active':''}">DR Bank ▾</button>
+      <div class="dd-menu">${drMonths.map(m=>`<button class="dd-item${currentPage==='dr:'+m?' active':''}" onclick="navigate('dr:${m}')">${esc(m)} (DR)</button>`).join('')}</div>
+    </div>
+    <div class="search-wrap">
+      <div style="position:relative;display:flex;align-items:center;">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="search-input" placeholder="Search transactions…" value="${esc(searchQuery)}" oninput="onSearch(this.value)"/>
+        ${searchQuery?`<button class="search-clear" onclick="clearSearch()">×</button>`:''}
+      </div>
+      <span style="font-size:11px;color:#4A6080;white-space:nowrap;letter-spacing:0.1em;text-transform:uppercase;">Middle Cross Missions</span>
+    </div>`;
+}
+
+function navigate(page){currentPage=page;searchQuery='';catFilter='';render();}
+function onSearch(v){searchQuery=v;render();}
+function clearSearch(){searchQuery='';catFilter='';render();}
+
+// ── PIE CHART (SVG) ───────────────────────────────────────────────────────────
+function svgPie(data,valueKey,w=300,h=160){
+  if(!data.length)return'';
+  const cx=w/2,cy=h/2,r=Math.min(cx,cy)-8,ri=r*0.5;
+  let total=data.reduce((s,d)=>s+(d[valueKey]||0),0);if(!total)return'';
+  let angle=-Math.PI/2;
+  const slices=data.map(d=>{
+    const val=d[valueKey]||0;const frac=val/total;const sweep=frac*2*Math.PI;
+    const x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle);
+    angle+=sweep;
+    const x2=cx+r*Math.cos(angle),y2=cy+r*Math.sin(angle);
+    const xi1=cx+ri*Math.cos(angle-sweep),yi1=cy+ri*Math.sin(angle-sweep);
+    const xi2=cx+ri*Math.cos(angle),yi2=cy+ri*Math.sin(angle);
+    const large=sweep>Math.PI?1:0;
+    return{d:`M${x1},${y1} A${r},${r},0,${large},1,${x2},${y2} L${xi2},${yi2} A${ri},${ri},0,${large},0,${xi1},${yi1} Z`,color:CAT_COLORS[d.cat]||'#888'};
+  });
+  return`<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px">${slices.map(s=>`<path d="${s.d}" fill="${s.color}" opacity="0.9"/>`).join('')}</svg>`;
+}
+
+// ── BAR CHART (SVG) ───────────────────────────────────────────────────────────
+function svgBars(data,h=180){
+  if(!data.length)return'';
+  const w=840,pad=40,barW=Math.min(60,(w-pad*2)/data.length-8);
+  const maxVal=Math.max(...data.flatMap(d=>[d.income||0,d.expenses||0,d.drExpenses||0]));
+  if(!maxVal)return'';
+  const chartH=h-30;const scl=v=>chartH-v/maxVal*chartH;
+  const slotW=(w-pad*2)/data.length;
+  let bars='',labels='';
+  data.forEach((d,i)=>{
+    const x=pad+i*slotW+slotW/2;
+    const iH=(d.income||0)/maxVal*chartH;const eH=((d.expenses||0)+(d.drExpenses||0))/maxVal*chartH;
+    if(iH>0)bars+=`<rect x="${x-barW/2-2}" y="${chartH-iH}" width="${barW/2}" height="${iH}" fill="#00FFD1" rx="3"/>`;
+    if(eH>0)bars+=`<rect x="${x+2}" y="${chartH-eH}" width="${barW/2}" height="${eH}" fill="#FF6B6B" rx="3"/>`;
+    labels+=`<text x="${x}" y="${h-4}" text-anchor="middle" fill="#8BA3C7" font-size="11">${esc(d.label)}</text>`;
+  });
+  const ticks=[0,0.25,0.5,0.75,1].map(f=>{const v=maxVal*f;return`<text x="35" y="${chartH-f*chartH+4}" text-anchor="end" fill="#4A6080" font-size="10">${fmtK(v)}</text><line x1="40" y1="${chartH-f*chartH}" x2="${w}" y2="${chartH-f*chartH}" stroke="#1E3050" stroke-width="0.5"/>`}).join('');
+  return`<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px;display:block">${ticks}${bars}${labels}</svg>`;
+}
+
+// ── STAT CARDS ────────────────────────────────────────────────────────────────
+function statCard(label,value,color,sub=''){
+  return`<div class="stat-card" style="border:1px solid ${color}33"><div class="stat-label">${esc(label)}</div><div class="stat-value" style="color:${color}">${esc(value)}</div>${sub?`<div class="stat-sub">${esc(sub)}</div>`:''}</div>`;
+}
+
+// ── CAT ROW ───────────────────────────────────────────────────────────────────
+function catRowHtml(cat,txns,total,grandTotal,onclick){
+  const cc=CAT_COLORS[cat]||'#888';const isC=INCOME_CATS.has(cat);
+  return`<div class="cat-row" onclick="${esc(onclick)}" style="border-color:#1E3050">
+    <div class="cat-dot" style="background:${cc}"></div>
+    <div class="cat-name">${esc(cat)}</div>
+    <div class="cat-amount" style="color:${isC?'#00FFD1':'#FF6B6B'}">${fmt(total)}</div>
+    ${grandTotal?`<div class="cat-pct">${(total/grandTotal*100).toFixed(0)}%</div>`:''}
+    <div class="cat-count">${txns.length} ›</div>
+  </div>`;
+}
+
+// ── OVERVIEW PAGE ─────────────────────────────────────────────────────────────
+function renderOverview(){
+  const st=mSt(allTxns);const{income,expenses,transfers,grouped}=st;
+  const iG=Object.values(grouped).filter(g=>INCOME_CATS.has(g.cat)).sort((a,b)=>b.total-a.total);
+  const eG=Object.values(grouped).filter(g=>!INCOME_CATS.has(g.cat)&&!TRANSFER_CATS.has(g.cat)).sort((a,b)=>b.total-a.total);
+  const mK=Object.keys(US_MONTHS);
+  const mBar=mK.map(m=>{const s=mSt(US_MONTHS[m]);return{label:m.split(' ')[0].slice(0,3),income:+s.income.toFixed(2),expenses:+s.expenses.toFixed(2)};});
+  const lC=US_CLOSING[mK[mK.length-1]]||0;
+  const lMT=US_MONTHS[mK[mK.length-1]];const lD=lMT[lMT.length-1].date;const[lm,ld]=lD.split('/');
+  const lDF=new Date(2026,parseInt(lm)-1,parseInt(ld)).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const balData=[{label:'Open',balance:US_OPENING['January 2026']},...mK.map(m=>({label:m.split(' ')[0].slice(0,3),balance:US_CLOSING[m]||0}))];
+  return`
+    <div class="page-sub">All months · VB</div>
+    <div class="page-title">Organisation overview</div>
+    <div class="stat-cards">
+      ${statCard('Account balance',fmt(lC),'#00BFFF',`VB · ${lDF}`)}
+      ${statCard('Total income',fmt(income),'#00FFD1','Jan–Mar 2026')}
+      ${statCard('Total expenses',fmt(expenses),'#FF6B6B','Jan–Mar 2026')}
+      ${statCard('Net change',fmt(income-expenses),income-expenses>=0?'#00FFD1':'#FF4466','Jan–Mar 2026')}
+      ${statCard('DR transfers',fmt(transfers),'#8BA3C7','Jan–Mar 2026')}
+    </div>
+    <div class="section-title">Monthly income vs expenses</div>
+    <div style="margin-bottom:8px;display:flex;gap:16px">
+      <span style="font-size:11px;color:#8BA3C7;display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#00FFD1;display:inline-block"></span>Income</span>
+      <span style="font-size:11px;color:#8BA3C7;display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#FF6B6B;display:inline-block"></span>Expenses</span>
+    </div>
+    ${svgBars(mBar)}
+    <div class="section-title" style="margin-top:20px">Balance over time</div>
+    <div class="balance-line">
+      ${balData.map(b=>`<span class="balance-item"><span style="color:#4A6080">${esc(b.label)} </span><span style="color:#00BFFF;font-weight:500">${fmt(b.balance)}</span></span>`).join('')}
+    </div>
+    <div class="grid2" style="margin-top:28px">
+      <div><div class="section-title">Income by category</div>${iG.map(g=>catRowHtml(g.cat,g.txns,g.total,income,`goDrill('${g.cat.replace(/'/g,"\\'")}',null)`)).join('')}</div>
+      <div><div class="section-title">Expenses by category</div>${eG.map(g=>catRowHtml(g.cat,g.txns,g.total,expenses,`goDrill('${g.cat.replace(/'/g,"\\'")}',null)`)).join('')}</div>
+    </div>`;
+}
+
+// ── CONSOLIDATED PAGE ─────────────────────────────────────────────────────────
+function renderConsolidated(){
+  const st=mSt(allTxns);const{income:usInc,expenses:usExp,transfers:usTr,grouped:usGrp}=st;
+  let drExpUSD=0;const drCatMap={};
+  Object.keys(DR_MONTHS).forEach(m=>{const s=cDR(m);drExpUSD=+(drExpUSD+s.expUSD).toFixed(2);Object.values(s.grouped).forEach(g=>{if(!drCatMap[g.cat])drCatMap[g.cat]={cat:g.cat,totalUSD:0};drCatMap[g.cat].totalUSD=+(drCatMap[g.cat].totalUSD+g.totalUSD).toFixed(2);});});
+  const lB=DR_BALANCES['March 2026']||{closeDOP:0};const drBal=+(lB.closeDOP/62.10).toFixed(2);
+  const usBal=US_CLOSING['March 2026']||0;const totA=+(usBal+drBal).toFixed(2);
+  const totE=+(usExp+drExpUSD).toFixed(2);const netP=+(usInc-totE).toFixed(2);const dep=usTr||1;
+  const usEG=Object.values(usGrp).filter(g=>!INCOME_CATS.has(g.cat)&&!TRANSFER_CATS.has(g.cat)).sort((a,b)=>b.total-a.total);
+  const drCL=Object.values(drCatMap).sort((a,b)=>b.totalUSD-a.totalUSD);
+  const mK=Object.keys(US_MONTHS);
+  const monthly=mK.map(m=>{const s=mSt(US_MONTHS[m]);const drE=DR_MONTHS[m]?cDR(m).expUSD:0;return{label:m.split(' ')[0].slice(0,3),income:+s.income.toFixed(2),expenses:+(s.expenses+drE).toFixed(2),drExpenses:+drE.toFixed(2)};});
+  return`
+    <div class="page-sub">Combined · US + Dominican Republic</div>
+    <div class="page-title">Consolidated financial summary</div>
+    <div class="stat-cards">
+      ${statCard('Total assets',fmt(totA),'#00BFFF','US + DR')}
+      ${statCard('US balance',fmt(usBal),'#00FFD1','VB')}
+      ${statCard('DR balance',fmt(drBal),'#00FFD1','Banco Santa Cruz')}
+    </div>
+    <div class="stat-cards">
+      ${statCard('Total income',fmt(usInc),'#00FFD1','US bank')}
+      ${statCard('Total expenses',fmt(totE),'#FF6B6B','US + DR combined')}
+      ${statCard('Net position',fmt(netP),netP>=0?'#00FFD1':'#FF4466','Income minus expenses')}
+    </div>
+    <div class="flow-box">
+      <div style="font-size:13px;font-weight:500;margin-bottom:14px">DR funds flow</div>
+      <div class="flow-row">
+        <div class="flow-cell"><div class="flow-label">Sent from US</div><div class="flow-val transfer">${fmt(dep)}</div></div>
+        <div class="flow-cell"><div class="flow-label">Spent in DR</div><div class="flow-val expense">${fmt(drExpUSD)}</div></div>
+        <div class="flow-cell"><div class="flow-label">Remaining in DR</div><div class="flow-val income">${fmt(drBal)}</div></div>
+      </div>
+    </div>
+    <div class="section-title">Monthly income vs combined expenses</div>
+    ${svgBars(monthly)}
+    <div class="grid2" style="margin-top:28px">
+      <div><div class="section-title">US expenses by category</div>${usEG.map(g=>catRowHtml(g.cat,g.txns,g.total,0,`goDrill('${g.cat.replace(/'/g,"\\'")}',null)`)).join('')}</div>
+      <div><div class="section-title">DR expenses by category (USD)</div>${drCL.map(g=>`<div class="cat-row"><div class="cat-dot" style="background:${CAT_COLORS[g.cat]||'#888'}"></div><div class="cat-name">${esc(g.cat)}</div><div class="cat-amount expense">${fmt(g.totalUSD)}</div></div>`).join('')}</div>
+    </div>`;
+}
+
+// ── US MONTH VIEW ─────────────────────────────────────────────────────────────
+function renderMonthView(month){
+  const txns=allTxns.filter(t=>t.id.startsWith(month));
+  const st=mSt(txns);const{income,expenses,transfers,grouped}=st;
+  const iG=Object.values(grouped).filter(g=>INCOME_CATS.has(g.cat)).sort((a,b)=>b.total-a.total);
+  const eG=Object.values(grouped).filter(g=>!INCOME_CATS.has(g.cat)&&!TRANSFER_CATS.has(g.cat)).sort((a,b)=>b.total-a.total);
+  const months=Object.keys(US_MONTHS);const idx=months.indexOf(month);
+  const openBal=idx===0?US_OPENING['January 2026']:US_CLOSING[months[idx-1]]||0;
+  const closeBal=US_CLOSING[month]||0;
+  return`
+    <div style="font-size:11px;color:#4A6080;margin-bottom:12px">Opening ${fmt(openBal)} → Closing ${fmt(closeBal)}</div>
+    <div class="stat-cards">
+      ${statCard('Income',fmt(income),'#00FFD1')}
+      ${statCard('Expenses',fmt(expenses),'#FF6B6B')}
+      ${statCard('Net',fmt(income-expenses),income-expenses>=0?'#00FFD1':'#FF4466')}
+      ${statCard('DR Transfers',fmt(transfers),'#8BA3C7')}
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="section-title">Income</div>
+        ${svgPie(iG,'total',300,140)}
+        ${iG.map(g=>catRowHtml(g.cat,g.txns,g.total,income,`goDrill('${g.cat.replace(/'/g,"\\'")}','${month.replace(/'/g,"\\'")}')`)).join('')}
+      </div>
+      <div>
+        <div class="section-title">Expenses</div>
+        ${svgPie(eG,'total',300,140)}
+        ${eG.map(g=>catRowHtml(g.cat,g.txns,g.total,expenses,`goDrill('${g.cat.replace(/'/g,"\\'")}','${month.replace(/'/g,"\\'")}')`)).join('')}
+      </div>
+    </div>`;
+}
+
+// ── DR MONTH VIEW ─────────────────────────────────────────────────────────────
+function renderDRMonth(month){
+  const s=cDR(month);const bal=DR_BALANCES[month]||{openDOP:0,closeDOP:0};
+  const xr=month==='January 2026'?62.69:62.10;
+  const openUSD=+(bal.openDOP/xr).toFixed(2);const closeUSD=+(bal.closeDOP/xr).toFixed(2);
+  const expGrps=Object.values(s.grouped).sort((a,b)=>b.totalUSD-a.totalUSD);
+  const rows=s.txns.map((t,i)=>{const r=t.xrate||xr;const usd=+(t.amountDOP/r).toFixed(2);const isX=t.flow==='transfer';const isI=t.flow==='income';const clr=isX?'transfer':isI?'income':'expense';
+    return`<div class="table-row" style="grid-template-columns:50px 1fr auto auto">
+      <span style="color:#4A6080;font-size:12px">${esc(t.date)}</span>
+      <span style="font-size:12px">${esc(t.desc)}<br><span style="color:#4A6080;font-size:11px">${esc(t.cat)}</span></span>
+      <span class="${clr}" style="font-size:12px;text-align:right;white-space:nowrap">${isX?'':isI?'+':'-'}${fmtD(t.amountDOP)}</span>
+      <span class="${clr}" style="font-size:12px;text-align:right;white-space:nowrap">${isX?'—':isI?'+'+fmt(usd):'-'+fmt(usd)}</span>
+    </div>`;}).join('');
+  return`
+    <div style="font-size:11px;color:#4A6080;margin-bottom:4px">Banco Santa Cruz · Account 11042010186197</div>
+    <div style="font-size:11px;color:#4A6080;margin-bottom:16px">Opening: ${fmtD(bal.openDOP)} (${fmt(openUSD)}) → Closing: ${fmtD(bal.closeDOP)} (${fmt(closeUSD)})</div>
+    <div class="stat-cards">
+      ${statCard('Expenses (USD)',fmt(s.expUSD),'#FF6B6B')}
+      ${statCard('Income (USD)',fmt(s.incUSD),'#00FFD1')}
+      ${statCard('Opening',fmtD(bal.openDOP),'#8BA3C7',fmt(openUSD))}
+      ${statCard('Closing',fmtD(bal.closeDOP),'#00BFFF',fmt(closeUSD))}
+    </div>
+    <div class="section-title">Expenses by category</div>
+    ${svgPie(expGrps,'totalUSD',300,160)}
+    ${expGrps.map(g=>`<div class="cat-row"><div class="cat-dot" style="background:${CAT_COLORS[g.cat]||'#888'}"></div><div class="cat-name">${esc(g.cat)}</div><span style="font-size:11px;color:#4A6080;margin-right:8px">${fmtD(g.totalDOP)}</span><div class="cat-amount expense">${fmt(g.totalUSD)}</div><div class="cat-pct">${(g.totalUSD/s.expUSD*100).toFixed(0)}%</div></div>`).join('')}
+    <div class="section-title" style="margin-top:24px">All transactions</div>
+    <div class="table">
+      <div class="table-head" style="grid-template-columns:50px 1fr auto auto"><span>Date</span><span>Description</span><span>DOP</span><span>USD</span></div>
+      ${rows}
+    </div>`;
+}
+
+// ── DRILLDOWN PAGE ────────────────────────────────────────────────────────────
+function renderDrilldown(){
+  const filt=drillMonth?allTxns.filter(t=>t.id.startsWith(drillMonth)):allTxns;
+  const pgTxns=filt.filter(t=>t.cat===drillCat);
+  const total=pgTxns.reduce((s,t)=>s+t.amount,0);
+  const cc=CAT_COLORS[drillCat]||'#888';
+  const bkLbl=drillMonth?`Back to ${drillMonth}`:'Back to Overview';
+  const rows=pgTxns.map((t,i)=>{
+    const note=notes[t.id]||'';
+    return`<div class="table-row" id="row-${esc(t.id)}" style="grid-template-columns:44px 1fr auto auto auto">
+      <span style="color:#4A6080;font-size:12px">${esc(t.date)}</span>
+      <span style="font-size:13px">${esc(t.desc)}${note?`<div class="note-preview">📝 ${esc(note)}</div>`:''}</span>
+      <span class="${t.type==='Credit'?'income':'expense'}" style="font-size:13px;font-weight:500;white-space:nowrap">${t.type==='Credit'?'+':'-'}${fmt(t.amount)}</span>
+      <button class="btn-memo" onclick="openNote('${esc(t.id)}')" style="${note?'border-color:#FFD700;color:#FFD700':''}">${note?'📝 memo':'+ memo'}</button>
+      <button class="btn-recat" onclick="openRecat('${esc(t.id)}')">recategorize</button>
+    </div>
+    <div id="note-${esc(t.id)}" style="display:none"></div>
+    <div id="recat-${esc(t.id)}" style="display:none"></div>`;
+  }).join('');
+  return`
+    <button class="back-btn" onclick="goBack()">← ${esc(bkLbl)}</button>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+      <div style="width:14px;height:14px;border-radius:3px;background:${cc}"></div>
+      <div style="font-size:20px;font-weight:500">${esc(drillCat)}</div>
+    </div>
+    <div style="font-size:13px;color:#8BA3C7;margin-bottom:20px">${pgTxns.length} transactions · Total: <strong>${fmt(total)}</strong></div>
+    <div class="table">
+      <div class="table-head" style="grid-template-columns:44px 1fr auto auto auto"><span>Date</span><span>Description</span><span>Amount</span><span></span><span></span></div>
+      ${rows}
+      <div class="table-row" style="grid-template-columns:44px 1fr;background:#111827;border-top:1px solid #1E3050"><div></div><div style="font-size:13px;font-weight:500">Total · ${fmt(total)}</div></div>
+    </div>`;
+}
+
+// ── ASSETS PAGE ───────────────────────────────────────────────────────────────
+let assets=[];
+function renderAssets(){
+  return`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div><div class="page-sub">Middle Cross Missions</div><div class="page-title" style="margin-bottom:0">Asset Register</div></div>
+      <button onclick="showAddAsset()" style="font-size:13px;padding:8px 16px;cursor:pointer;background:#00BFFF;color:#000;border:none;border-radius:6px;font-weight:500;font-family:'Courier New',monospace">+ Add Asset</button>
+    </div>
+    <div id="asset-form"></div>
+    <div id="asset-list">${renderAssetList()}</div>`;
+}
+function renderAssetList(){
+  if(!assets.length)return`<div style="text-align:center;padding:60px 0;color:#4A6080;font-size:13px">No assets yet — click "+ Add Asset" to get started.</div>`;
+  return`<div class="table">
+    <div class="table-head" style="grid-template-columns:1fr 100px 60px 100px 80px 90px"><span>Item</span><span>Category</span><span>Loc</span><span>Purchase</span><span>Status</span><span></span></div>
+    ${assets.map((a,i)=>{const p=parseFloat(a.purchaseAmt)||0;const sC=a.status==='Active'?'#00FFD1':a.status==='Sold'?'#00BFFF':'#888';return`<div class="table-row" style="grid-template-columns:1fr 100px 60px 100px 80px 90px"><div><div style="font-size:13px;font-weight:500">${esc(a.name)}</div>${a.desc?`<div style="font-size:11px;color:#4A6080">${esc(a.desc)}</div>`:''}</div><div style="font-size:12px;color:#8BA3C7">${esc(a.cat)}</div><div style="font-size:12px;color:#8BA3C7">${esc(a.location)}</div><div class="expense" style="font-size:13px;font-weight:500">${p>0?fmt(p):'—'}</div><div style="font-size:11px;font-weight:500;color:${sC};background:${sC}22;border-radius:20px;padding:2px 8px;text-align:center">${esc(a.status)}</div><div style="display:flex;gap:6px"><button onclick="editAsset(${i})" style="font-size:11px;padding:3px 8px;cursor:pointer;background:none;border:1px solid #1E3050;border-radius:6px;color:#8BA3C7;font-family:'Courier New',monospace">Edit</button><button onclick="deleteAsset(${i})" style="font-size:11px;padding:3px 8px;cursor:pointer;background:none;border:1px solid #FF4466;border-radius:6px;color:#FF4466;font-family:'Courier New',monospace">Del</button></div></div>`;}).join('')}
+  </div>`;
+}
+function showAddAsset(){document.getElementById('asset-form').innerHTML=assetFormHtml(-1,{name:'',cat:'Equipment',location:'DR',purchaseAmt:'',status:'Active',desc:''});}
+function editAsset(i){document.getElementById('asset-form').innerHTML=assetFormHtml(i,assets[i]);}
+function deleteAsset(i){assets.splice(i,1);document.getElementById('asset-list').innerHTML=renderAssetList();}
+function assetFormHtml(idx,a){
+  const iS=`style="font-size:13px;padding:7px 10px;border:1px solid #1E3050;border-radius:6px;background:#111827;color:#E8F4FF;width:100%;font-family:'Courier New',monospace;outline:none"`;
+  return`<div style="background:#111827;border:1px solid #1E3050;border-radius:10px;padding:20px;margin-bottom:20px">
+    <div style="font-size:15px;font-weight:500;margin-bottom:16px">${idx<0?'Add New Asset':'Edit Asset'}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px">
+      <div><label style="font-size:11px;font-weight:600;color:#8BA3C7;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:4px">Item name</label><input id="af-name" value="${esc(a.name||'')}" placeholder="e.g. MacBook Pro" ${iS}/></div>
+      <div><label style="font-size:11px;font-weight:600;color:#8BA3C7;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:4px">Category</label><select id="af-cat" ${iS}>${['Equipment','Furniture','Vehicle','Property','Technology','Other'].map(c=>`<option${a.cat===c?' selected':''}>${c}</option>`).join('')}</select></div>
+      <div><label style="font-size:11px;font-weight:600;color:#8BA3C7;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:4px">Location</label><select id="af-loc" ${iS}>${['US','DR'].map(l=>`<option${a.location===l?' selected':''}>${l}</option>`).join('')}</select></div>
+      <div><label style="font-size:11px;font-weight:600;color:#8BA3C7;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:4px">Status</label><select id="af-status" ${iS}>${['Active','Sold','Retired'].map(s=>`<option${a.status===s?' selected':''}>${s}</option>`).join('')}</select></div>
+      <div><label style="font-size:11px;font-weight:600;color:#8BA3C7;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:4px">Purchase amount ($)</label><input id="af-amt" type="number" value="${esc(a.purchaseAmt||'')}" placeholder="0.00" ${iS}/></div>
+      <div><label style="font-size:11px;font-weight:600;color:#8BA3C7;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:4px">Description</label><input id="af-desc" value="${esc(a.desc||'')}" placeholder="Details…" ${iS}/></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button onclick="saveAsset(${idx})" style="font-size:13px;padding:7px 18px;cursor:pointer;background:#00BFFF;color:#000;border:none;border-radius:6px;font-weight:500;font-family:'Courier New',monospace">${idx<0?'Add asset':'Save changes'}</button>
+      <button onclick="document.getElementById('asset-form').innerHTML=''" style="font-size:13px;padding:7px 14px;cursor:pointer;background:none;color:#8BA3C7;border:1px solid #1E3050;border-radius:6px;font-family:'Courier New',monospace">Cancel</button>
+    </div>
+  </div>`;
+}
+function saveAsset(idx){
+  const a={name:document.getElementById('af-name').value,cat:document.getElementById('af-cat').value,location:document.getElementById('af-loc').value,status:document.getElementById('af-status').value,purchaseAmt:document.getElementById('af-amt').value,desc:document.getElementById('af-desc').value};
+  if(!a.name.trim())return;
+  if(idx<0)assets.push(a);else assets[idx]=a;
+  document.getElementById('asset-form').innerHTML='';
+  document.getElementById('asset-list').innerHTML=renderAssetList();
+}
+
+// ── SEARCH PAGE ───────────────────────────────────────────────────────────────
+function renderSearch(){
+  const q=searchQuery.trim().toLowerCase();
+  if(!q&&!catFilter)return`<div style="text-align:center;padding:60px 0;color:#4A6080;font-size:13px">Type to search transactions…</div>`;
+  const usR=allTxns.filter(t=>{const mc=!catFilter||t.cat===catFilter;const mt=!q||(t.desc.toLowerCase().includes(q)||t.cat.toLowerCase().includes(q)||t.date.includes(q)||((notes[t.id]||'').toLowerCase().includes(q)));return mc&&mt;});
+  const drR=Object.entries(DR_MONTHS).flatMap(([month,txns])=>txns.filter(t=>{const mc=!catFilter||t.cat===catFilter;const mt=!q||(t.desc.toLowerCase().includes(q)||t.cat.toLowerCase().includes(q)||t.date.includes(q));return mc&&mt;}).map(t=>({...t,month})));
+  const tot=usR.length+drR.length;
+  const usRows=usR.map((t,i)=>{const mo=t.id.split('-').slice(0,2).join(' ');const note=notes[t.id]||'';return`<div class="table-row" style="grid-template-columns:54px 80px 1fr auto"><span style="color:#4A6080;font-size:12px">${esc(t.date)}</span><span style="color:#4A6080;font-size:11px">${esc(mo)}</span><span style="font-size:13px">${esc(t.desc)}<br><span style="color:#4A6080;font-size:11px">${esc(t.cat)}</span>${note?`<div class="note-preview">📝 ${esc(note)}</div>`:''}</span><span class="${t.type==='Credit'?'income':'expense'}" style="font-size:13px;font-weight:500;white-space:nowrap">${t.type==='Credit'?'+':'-'}${fmt(t.amount)}</span></div>`;}).join('');
+  const drRows=drR.map((t,i)=>{const r=t.xrate||62.69;const usd=+(t.amountDOP/r).toFixed(2);const isX=t.flow==='transfer';const isI=t.flow==='income';const clr=isX?'transfer':isI?'income':'expense';return`<div class="table-row" style="grid-template-columns:54px 70px 1fr auto auto"><span style="color:#4A6080;font-size:12px">${esc(t.date)}</span><span style="color:#4A6080;font-size:11px">${esc(t.month.split(' ')[0])}</span><span style="font-size:12px">${esc(t.desc)}<br><span style="color:#4A6080;font-size:11px">${esc(t.cat)}</span></span><span class="${clr}" style="font-size:12px;text-align:right;white-space:nowrap">${isX?'':isI?'+':'-'}${fmtD(t.amountDOP)}</span><span class="${clr}" style="font-size:12px;text-align:right;white-space:nowrap">${isX?'—':isI?'+'+fmt(usd):'-'+fmt(usd)}</span></div>`;}).join('');
+  return`<div style="font-size:13px;color:#8BA3C7;margin-bottom:16px"><strong>${tot}</strong> result${tot!==1?'s':''}</div>
+    ${usR.length?`<div class="section-title">US Bank · ${usR.length} transaction${usR.length!==1?'s':''}</div><div class="table"><div class="table-head" style="grid-template-columns:54px 80px 1fr auto"><span>Date</span><span>Month</span><span>Description</span><span>Amount</span></div>${usRows}</div>`:''}
+    ${drR.length?`<div class="section-title" style="margin-top:24px">DR Bank · ${drR.length} transaction${drR.length!==1?'s':''}</div><div class="table"><div class="table-head" style="grid-template-columns:54px 70px 1fr auto auto"><span>Date</span><span>Month</span><span>Description</span><span>DOP</span><span>USD</span></div>${drRows}</div>`:''}
+    ${!tot?`<div style="text-align:center;padding:40px 0;color:#4A6080;font-size:13px">No results found</div>`:''}`;
+}
+
+// ── DRILLDOWN ACTIONS ─────────────────────────────────────────────────────────
+function goDrill(cat,month){drillCat=cat;drillMonth=month;drillBack=currentPage;currentPage='drilldown';render();}
+function goBack(){currentPage=drillBack;render();}
+
+function openNote(id){
+  const el=document.getElementById('note-'+id);
+  const note=notes[id]||'';
+  el.style.display='block';
+  el.innerHTML=`<div class="note-area"><div style="font-size:11px;color:#FFD700;font-weight:500;margin-bottom:6px">Memo</div>
+    <textarea class="note-ta" id="note-ta-${esc(id)}" rows="2" placeholder="Add a note…">${esc(note)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:6px">
+      <button onclick="saveNote('${esc(id)}')" style="font-size:11px;padding:4px 12px;cursor:pointer;background:#FFD700;color:#000;border:none;border-radius:6px;font-weight:500;font-family:'Courier New',monospace">Save</button>
+      <button onclick="cancelNote('${esc(id)}')" style="font-size:11px;padding:4px 10px;cursor:pointer;background:none;color:#8BA3C7;border:1px solid #1E3050;border-radius:6px;font-family:'Courier New',monospace">Cancel</button>
+      ${note?`<button onclick="clearNote('${esc(id)}')" style="font-size:11px;padding:4px 10px;cursor:pointer;background:none;color:#FF4466;border:1px solid #1E3050;border-radius:6px;margin-left:auto;font-family:'Courier New',monospace">Remove</button>`:''}
+    </div></div>`;
+}
+function saveNote(id){notes[id]=(document.getElementById('note-ta-'+id)||{}).value||'';cancelNote(id);renderPage();}
+function cancelNote(id){const el=document.getElementById('note-'+id);if(el)el.style.display='none';}
+function clearNote(id){delete notes[id];cancelNote(id);renderPage();}
+
+function openRecat(id){
+  const el=document.getElementById('recat-'+id);
+  const t=allTxns.find(x=>x.id===id);if(!t)return;
+  el.style.display='block';
+  el.innerHTML=`<div class="recat-panel"><div style="font-size:11px;color:#8BA3C7;margin-bottom:8px">Move to:</div><div class="recat-tags">
+    ${ALL_CATS.filter(c=>c!==t.cat).map(c=>{const x=CAT_COLORS[c]||'#888';return`<button class="recat-tag" style="border-color:${x};background:${x}22;color:${x}" onclick="doRecat('${esc(id)}','${esc(c)}')">${esc(c)}</button>`;}).join('')}
+  </div></div>`;
+}
+function doRecat(id,cat){const t=allTxns.find(x=>x.id===id);if(t)t.cat=cat;renderPage();}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function renderPage(){
+  const isSrch=searchQuery.trim().length>0||catFilter!=='';
+  let html='';
+  if(isSrch){html=renderSearch();}
+  else if(currentPage==='overview'){html=renderOverview();}
+  else if(currentPage==='consolidated'){html=renderConsolidated();}
+  else if(currentPage==='assets'){html=renderAssets();}
+  else if(currentPage==='drilldown'){html=renderDrilldown();}
+  else if(currentPage.startsWith('month:')){html=renderMonthView(currentPage.slice(6));}
+  else if(currentPage.startsWith('dr:')){html=renderDRMonth(currentPage.slice(3));}
+  document.getElementById('page-content').innerHTML=html;
+}
+
+function render(){renderNav();renderPage();}
+render();
+</script>
+</body>
+</html>
